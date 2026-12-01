@@ -35,9 +35,8 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #55406e;backgroun
 #admin button,#loginBox button{width:100%;margin-top:10px}
 #status,#authStatus{color:#9bffbc;margin-top:10px;overflow-wrap:anywhere}
 .empty{text-align:center;color:#aaa;padding:35px;grid-column:1/-1}
-footer{text-align:center;padding:25px;background:#171225;color:#aaa;margin-top:25px}
 .small{font-size:12px;color:#aaa;line-height:1.5;margin-top:10px}
-#recaptcha-container{margin-top:12px}
+footer{text-align:center;padding:25px;background:#171225;color:#aaa;margin-top:25px}
 @media(min-width:700px){
 #movies{grid-template-columns:repeat(4,1fr)}
 .grid{grid-template-columns:repeat(4,1fr)}
@@ -59,15 +58,11 @@ footer{text-align:center;padding:25px;background:#171225;color:#aaa;margin-top:2
 </nav>
 
 <div id="loginBox">
- <h2>🔐 ADMIN OTP LOGIN</h2>
- <p class="small">Admin के मोबाइल नंबर से लॉगिन करें। भारत के नंबर के लिए +91 सहित नंबर डालें।</p>
- <input id="phoneNumber" type="tel" placeholder="+91XXXXXXXXXX">
- <div id="recaptcha-container"></div>
- <button id="sendOtpBtn" onclick="sendOTP()">SEND OTP</button>
- <input id="otpCode" inputmode="numeric" maxlength="6" placeholder="Enter 6 digit OTP">
- <button id="verifyOtpBtn" onclick="verifyOTP()">VERIFY OTP</button>
+ <h2>🔐 MOVIE HD ADMIN LOGIN</h2>
+ <input id="adminEmail" type="email" placeholder="Admin Email">
+ <input id="adminPassword" type="password" placeholder="Admin Password">
+ <button onclick="emailLogin()">LOGIN</button>
  <p id="authStatus"></p>
- <p class="small">पहले टेस्ट नंबर और Firebase में तय किए गए टेस्ट OTP से जाँच करें।</p>
 </div>
 
 <div class="search">
@@ -87,7 +82,9 @@ footer{text-align:center;padding:25px;background:#171225;color:#aaa;margin-top:2
 <div id="admin">
  <h2>🔐 MOVIE HD ADMIN PANEL</h2>
  <p class="small">Admin account verified. Add only movies and download links you are authorized to distribute.</p>
+
  <input id="movieName" placeholder="Movie Name">
+
  <select id="movieLanguage">
  <option>Hindi</option><option>English</option>
  <option>Gujarati</option><option>Tamil</option>
@@ -96,10 +93,12 @@ footer{text-align:center;padding:25px;background:#171225;color:#aaa;margin-top:2
  <option>Bengali</option><option>Japanese</option>
  <option>Korean</option><option>Marathi</option>
  </select>
+
  <select id="movieCategory"></select>
  <input id="moviePoster" placeholder="Poster Image URL (https://...)">
  <textarea id="movieDescription" placeholder="Movie Description"></textarea>
  <input id="movieLink" placeholder="Authorized Download URL (https://...)">
+
  <button onclick="addMovie()">+ ADD MOVIE</button>
  <p id="status"></p>
 </div>
@@ -115,7 +114,6 @@ footer{text-align:center;padding:25px;background:#171225;color:#aaa;margin-top:2
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
 <script>
-// Firebase project configuration
 const firebaseConfig = {
  apiKey: "AIzaSyBJWLWOWEUlUg4WWu-9wU22RHr9mVuttIs",
  authDomain: "movie-hd-40028.firebaseapp.com",
@@ -125,9 +123,8 @@ const firebaseConfig = {
  appId: "1:397953208276:web:dfa0366c45fecf03dc5041"
 };
 
-// IMPORTANT: Login once, copy your UID shown on screen,
-// then replace this text with your UID and publish again.
-const ADMIN_UID = "PASTE_ADMIN_UID_HERE";
+// Your Firebase Admin UID
+const ADMIN_UID = "YWVayKJBi0Nubm44maS2zfn5koG2";
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
@@ -151,8 +148,6 @@ let selectedLanguage="All";
 let selectedCategory="All";
 let movies=[];
 let currentUser=null;
-let confirmationResult=null;
-let recaptchaVerifier=null;
 let unsubscribeMovies=null;
 
 function setup(){
@@ -200,6 +195,7 @@ function chooseCategory(x,el){
 
 function render(){
  const q=document.getElementById("search").value.toLowerCase();
+
  const filtered=movies.filter(m=>
  (selectedLanguage==="All"||m.language===selectedLanguage)&&
  (selectedCategory==="All"||m.category===selectedCategory)&&
@@ -210,6 +206,7 @@ function render(){
  selectedLanguage==="All"?"🔥 LATEST MOVIES":"🎬 "+selectedLanguage+" MOVIES";
 
  const box=document.getElementById("movies");
+
  if(!filtered.length){
  box.innerHTML='<div class="empty">🎬 No Movies Available Yet</div>';
  return;
@@ -218,6 +215,7 @@ function render(){
  box.innerHTML=filtered.map(m=>{
  const poster=safeURL(m.poster)||"https://placehold.co/400x550/211832/ffffff?text=MOVIE+HD";
  const link=safeURL(m.link);
+
  return `<article class="card">
  <img src="${escapeHTML(poster)}" alt="${escapeHTML(m.name)}"
  onerror="this.src='https://placehold.co/400x550/211832/ffffff?text=MOVIE+HD'">
@@ -235,92 +233,67 @@ function showLogin(){
  document.getElementById("loginBox").scrollIntoView({behavior:"smooth"});
 }
 
-function initRecaptcha(){
- if(recaptchaVerifier) return;
- recaptchaVerifier=new firebase.auth.RecaptchaVerifier(
- "recaptcha-container",{size:"normal"}
- );
- return recaptchaVerifier.render();
-}
-
-async function sendOTP(){
- const phone=document.getElementById("phoneNumber").value.trim();
+async function emailLogin(){
+ const email=document.getElementById("adminEmail").value.trim();
+ const password=document.getElementById("adminPassword").value;
  const status=document.getElementById("authStatus");
- if(!/^\+[1-9]\d{7,14}$/.test(phone)){
- status.innerText="Country code सहित नंबर डालें। उदाहरण: +91XXXXXXXXXX";
- return;
- }
- try{
- status.innerText="reCAPTCHA लोड हो रहा है...";
- await initRecaptcha();
- status.innerText="OTP भेजा जा रहा है...";
- confirmationResult=await auth.signInWithPhoneNumber(phone,recaptchaVerifier);
- status.innerText="OTP भेजने की प्रक्रिया पूरी हुई। अब OTP डालें। टेस्ट नंबर के लिए Firebase में तय किया गया टेस्ट OTP इस्तेमाल करें।";
- }catch(error){
- status.innerText="Error: "+error.message;
- if(recaptchaVerifier){
- try{await recaptchaVerifier.clear()}catch(e){}
- recaptchaVerifier=null;
- }
- }
-}
 
-async function verifyOTP(){
- const code=document.getElementById("otpCode").value.trim();
- const status=document.getElementById("authStatus");
- if(!confirmationResult){
- status.innerText="पहले SEND OTP दबाएँ।";
+ if(!email||!password){
+ status.innerText="Email और Password दोनों डालें।";
  return;
  }
- if(!/^\d{6}$/.test(code)){
- status.innerText="6 अंकों का OTP डालें।";
- return;
- }
+
  try{
- status.innerText="OTP verify हो रहा है...";
- await confirmationResult.confirm(code);
- status.innerText="Login successful.";
+ status.innerText="Login हो रहा है...";
+ await auth.signInWithEmailAndPassword(email,password);
+ status.innerText="Login successful!";
  }catch(error){
- status.innerText="OTP Error: "+error.message;
+ status.innerText="Login Error: "+error.message;
  }
 }
 
 auth.onAuthStateChanged(user=>{
  currentUser=user;
- const isAdmin=!!user && ADMIN_UID!=="PASTE_ADMIN_UID_HERE" && user.uid===ADMIN_UID;
+
+ const isAdmin=!!user&&user.uid===ADMIN_UID;
 
  document.getElementById("logoutBtn").style.display=user?"inline-block":"none";
  document.getElementById("admin").style.display=isAdmin?"block":"none";
 
  if(user){
  document.getElementById("loginBox").style.display="block";
- document.getElementById("authStatus").innerText=
- "Login UID: "+user.uid+
- (isAdmin?" — Admin verified.":" — UID को कॉपी करके ADMIN_UID में डालें, फिर वेबसाइट अपडेट करें।");
+ document.getElementById("authStatus").innerText=isAdmin?
+ "Admin login successful!":"यह अकाउंट Admin नहीं है।";
  }else{
+ document.getElementById("loginBox").style.display="none";
  document.getElementById("authStatus").innerText="";
  }
 
- if(unsubscribeMovies) unsubscribeMovies();
+ if(unsubscribeMovies)unsubscribeMovies();
 
- // Public visitors can read movies. Firestore Rules must allow public read.
+ // Public movie listing
  unsubscribeMovies=db.collection("movies").onSnapshot(snapshot=>{
  movies=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
  movies.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
  render();
  },error=>{
  document.getElementById("movies").innerHTML=
- '<div class="empty">Movies load नहीं हो पाईं। Firestore Security Rules जाँचें।</div>';
+ '<div class="empty">Movies load नहीं हो पाईं। Firestore Rules जाँचें।</div>';
  console.error(error);
  });
 });
 
 async function logout(){
- try{await auth.signOut()}catch(e){alert(e.message)}
+ try{
+ await auth.signOut();
+ document.getElementById("adminPassword").value="";
+ }catch(e){
+ alert(e.message);
+ }
 }
 
 async function addMovie(){
- if(!currentUser||currentUser.uid!==ADMIN_UID||ADMIN_UID==="PASTE_ADMIN_UID_HERE"){
+ if(!currentUser||currentUser.uid!==ADMIN_UID){
  alert("Admin permission नहीं है।");
  return;
  }
@@ -329,31 +302,36 @@ async function addMovie(){
  const posterInput=document.getElementById("moviePoster").value.trim();
  const linkInput=document.getElementById("movieLink").value.trim();
  const description=document.getElementById("movieDescription").value.trim();
+
  const link=safeURL(linkInput);
- const poster=posterInput?safeURL(posterInput):"https://placehold.co/400x550/211832/ffffff?text=MOVIE+HD";
+ const poster=posterInput?
+ safeURL(posterInput):
+ "https://placehold.co/400x550/211832/ffffff?text=MOVIE+HD";
 
  if(!name||!link){
- alert("Movie name और valid HTTPS download URL डालें।");
+ alert("Movie name और valid download URL डालें।");
  return;
  }
- if(posterInput&&!safeURL(posterInput)){
+
+ if(posterInput&&!poster){
  alert("Valid poster URL डालें।");
  return;
  }
 
  const movie={
- name,
+ name:name,
  language:document.getElementById("movieLanguage").value,
  category:document.getElementById("movieCategory").value,
- poster,
- description,
- link,
+ poster:poster,
+ description:description,
+ link:link,
  createdAt:firebase.firestore.FieldValue.serverTimestamp()
  };
 
  try{
  await db.collection("movies").add(movie);
  document.getElementById("status").innerText="Movie online save हो गई!";
+
  ["movieName","moviePoster","movieLink","movieDescription"].forEach(id=>{
  document.getElementById(id).value="";
  });
@@ -366,10 +344,12 @@ function home(){
  selectedLanguage="All";
  selectedCategory="All";
  document.getElementById("search").value="";
+
  document.querySelectorAll(".option").forEach(el=>{
  el.classList.remove("active");
  if(el.innerText==="All")el.classList.add("active");
  });
+
  document.getElementById("admin").style.display="none";
  render();
  window.scrollTo({top:0,behavior:"smooth"});
