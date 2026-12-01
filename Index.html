@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie HD - Movies & Web Series</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#0b0b13;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#151222;padding:18px 12px;
+ text-align:center;border-bottom:2px solid #8b4cff;
+}
+.logo{font-size:30px;font-weight:bold;color:#bb8aff}
+.logo span{color:white}
+header p{color:#aaa;margin-top:5px;font-size:12px}
+nav{
+ display:flex;justify-content:center;gap:10px;
+ padding:12px;background:#171323;
+}
+button,.btn{
+ border:0;border-radius:7px;padding:10px 15px;
+ background:#783de0;color:white;font-weight:bold;
+ cursor:pointer;
+}
+button:hover{background:#9a64ff}
+.search{
+ display:flex;gap:7px;padding:15px;
+ max-width:700px;margin:auto;
+}
+input,select,textarea{
+ background:#211d2e;color:white;
+ border:1px solid #55416e;border-radius:7px;
+ padding:12px;width:100%;font-size:14px;
+}
+.search input{flex:1;min-width:0}
+.section-title{
+ background:#201832;padding:13px;
+ margin:15px 0 10px;color:#d3aaff;
+ border-left:4px solid #9b57ff;
+}
+.languages,.categories{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:8px;padding:10px;
+}
+.lang,.category{
+ background:#211a30;border:1px solid #423052;
+ padding:12px 5px;text-align:center;
+ border-radius:7px;color:#eee;
+ cursor:pointer;font-size:13px;
+}
+.lang.active,.category.active{
+ background:#783de0;
+}
+.movies{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px;padding:12px;
+}
+.card{
+ background:#191523;border:1px solid #30243d;
+ border-radius:10px;overflow:hidden;
+}
+.card img{
+ width:100%;height:190px;object-fit:cover;
+ background:#292333;
+}
+.info{padding:10px}
+.info h3{font-size:15px;margin-bottom:7px}
+.info p{font-size:12px;color:#aaa;margin-bottom:10px}
+.download{
+ display:block;text-align:center;
+ background:#783de0;padding:10px;
+ color:white;text-decoration:none;
+ border-radius:6px;font-size:13px;font-weight:bold;
+}
+.admin{
+ display:none;padding:15px;
+ background:#171323;margin:15px;
+ border:1px solid #7145a5;border-radius:10px;
+}
+.admin input,.admin select,.admin textarea{
+ margin:7px 0;
+}
+.admin h2{color:#c89cff;margin-bottom:10px}
+#status{color:#9ee8b0;margin:10px 0}
+.empty{text-align:center;padding:30px;color:#aaa}
+footer{
+ text-align:center;padding:25px;color:#888;
+ background:#151222;margin-top:25px;
+ font-size:12px;
+}
+@media(min-width:700px){
+ .movies{grid-template-columns:repeat(4,1fr)}
+ .languages,.categories{grid-template-columns:repeat(4,1fr)}
+ .card img{height:230px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">MOVIE <span>HD</span> 🎬</div>
+ <p>Your Movie & Web Series Library</p>
+</header>
+
+<nav>
+ <button onclick="home()">HOME</button>
+ <button onclick="showAdmin()">ADMIN UPLOAD</button>
+</nav>
+
+<div class="search">
+ <input id="search" placeholder="Search Movies..." oninput="render()">
+ <button onclick="render()">Search</button>
+</div>
+
+<h3 class="section-title">🌍 SELECT LANGUAGE</h3>
+<div class="languages" id="languages"></div>
+
+<h3 class="section-title">🎞️ SELECT CATEGORY</h3>
+<div class="categories" id="categories"></div>
+
+<div id="admin" class="admin">
+ <h2>🔐 Admin Upload Panel</h2>
+ <p>Upload your own or authorized videos.</p>
+
+ <input id="title" placeholder="Movie Name">
+
+ <select id="language">
+  <option>Hindi</option>
+  <option>English</option>
+  <option>Gujarati</option>
+  <option>Tamil</option>
+  <option>Telugu</option>
+  <option>Malayalam</option>
+  <option>Kannada</option>
+  <option>Punjabi</option>
+  <option>Bengali</option>
+  <option>Japanese</option>
+  <option>Korean</option>
+  <option>Marathi</option>
+ </select>
+
+ <select id="category">
+  <option>Bollywood Movies</option>
+  <option>Hollywood Movies</option>
+  <option>South Indian Movies</option>
+  <option>Hindi Dubbed Movies</option>
+  <option>Animation Movies</option>
+  <option>Web Series</option>
+  <option>Marvel Movies</option>
+  <option>Punjabi Movies</option>
+  <option>Gujarati Movies</option>
+  <option>Trending Movies</option>
+  <option>Latest Movies</option>
+ </select>
+
+ <input id="poster" placeholder="Poster Image URL (optional)">
+ <input id="link" placeholder="Authorized public download URL (optional)">
+ <textarea id="description" placeholder="Movie Description"></textarea>
+
+ <label>Choose a video file (local preview/download only)</label>
+ <input type="file" id="video" accept="video/*">
+
+ <button onclick="addMovie()" style="width:100%;margin-top:10px">
+  + ADD MOVIE
+ </button>
+ <p id="status"></p>
+ <p style="font-size:12px;color:#aaa">
+  Local files are not uploaded to an online server.
+  A cloud backend is required for public sharing.
+ </p>
+</div>
+
+<h3 class="section-title" id="movieHeading">🔥 LATEST MOVIES</h3>
+<div class="movies" id="movies"></div>
+
+<footer>
+ <h2 style="color:#bb8aff">MOVIE HD</h2>
+ <p>Movie Library • All Languages • All Categories</p>
+ <p style="margin-top:10px">Share only content you own or have permission to distribute.</p>
+</footer>
+
+<script>
+const langs=[
+ "All","Hindi","English","Gujarati","Tamil","Telugu",
+ "Malayalam","Kannada","Punjabi","Bengali",
+ "Japanese","Korean","Marathi"
+];
+
+const cats=[
+ "All","Animation Movies","Bollywood Movies",
+ "Hollywood Movies","South Indian Movies",
+ "Hindi Dubbed Movies","Web Series","Marvel Movies",
+ "Punjabi Movies","Gujarati Movies","Trending Movies",
+ "Latest Movies"
+];
+
+let selectedLang="All";
+let selectedCat="All";
+
+let movies=[];
+
+function makeOptions(){
+ document.getElementById("languages").innerHTML=
+ langs.map(x=>`<div class="lang ${x==="All"?"active":""}"
+ onclick="selectLang('${x}',this)">${x}</div>`).join("");
+
+ document.getElementById("categories").innerHTML=
+ cats.map(x=>`<div class="category ${x==="All"?"active":""}"
+ onclick="selectCat('${x}',this)">${x}</div>`).join("");
+}
+
+function selectLang(x,el){
+ selectedLang=x;
+ document.querySelectorAll(".lang").forEach(e=>e.classList.remove("active"));
+ el.classList.add("active");
+ render();
+}
+
+function selectCat(x,el){
+ selectedCat=x;
+ document.querySelectorAll(".category").forEach(e=>e.classList.remove("active"));
+ el.classList.add("active");
+ render();
+}
+
+function render(){
+ const query=document.getElementById("search").value.toLowerCase();
+
+ const filtered=movies.filter(m=>
+ (selectedLang==="All"||m.language===selectedLang)&&
+ (selectedCat==="All"||m.category===selectedCat)&&
+ (m.title.toLowerCase().includes(query))
+ );
+
+ document.getElementById("movieHeading").innerText=
+ filtered.length+" MOVIES AVAILABLE";
+
+ document.getElementById("movies").innerHTML=
+ filtered.map(m=>`
+ <div class="card">
+ <img src="${escapeAttr(m.poster)}"
+ onerror="this.src='https://placehold.co/400x550/211832/ffffff?text=Movie+HD'">
+ <div class="info">
+ <h3>${escapeHTML(m.title)}</h3>
+ <p>${escapeHTML(m.language)} • ${escapeHTML(m.category)}</p>
+ <p>${escapeHTML(m.description)}</p>
+ <a class="download" href="${escapeAttr(m.download)}"
+ ${m.download.startsWith("blob:")?"download":'target="_blank" rel="noopener"'}>
+ ⬇ DOWNLOAD
+ </a>
+ </div></div>
+ `).join("") || '<div class="empty">No movies found.</div>';
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function escapeAttr(s){return escapeHTML(s)}
+
+function addMovie(){
+ const title=document.getElementById("title").value.trim();
+ const video=document.getElementById("video").files[0];
+ const external=document.getElementById("link").value.trim();
+ const poster=document.getElementById("poster").value.trim();
+ const description=document.getElementById("description").value.trim();
+
+ if(!title){alert("Please enter movie name");return}
+ if(!video&&!external){alert("Choose a video or enter an authorized download URL");return}
+
+ let download=external;
+ if(video){
+  download=URL.createObjectURL(video);
+ }
+
+ if(external){
+  try{
+   const u=new URL(external);
+   if(!["https:","http:"].includes(u.protocol))throw new Error();
+  }catch(e){
+   alert("Enter a valid HTTP or HTTPS download URL");
+   return;
+  }
+ }
+
+ movies.unshift({
+  title,
+  language:document.getElementById("language").value,
+  category:document.getElementById("category").value,
+  poster:poster||"https://placehold.co/400x550/211832/ffffff?text=Movie+HD",
+  description,
+  download
+ });
+
+ document.getElementById("status").innerText="Movie added to this browser!";
+ document.getElementById("title").value="";
+ document.getElementById("poster").value="";
+ document.getElementById("link").value="";
+ document.getElementById("description").value="";
+ document.getElementById("video").value="";
+ render();
+}
+
+function showAdmin(){
+ document.getElementById("admin").style.display="block";
+ document.getElementById("admin").scrollIntoView({behavior:"smooth"});
+}
+function home(){
+ document.getElementById("admin").style.display="none";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+makeOptions();
+render();
+</script>
+</body>
+</html>
